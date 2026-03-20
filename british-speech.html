@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>British Accent Speech App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #1e3c72;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 32px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: #333;
+            font-size: 16px;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: 'Arial', sans-serif;
+            resize: vertical;
+            min-height: 150px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #2a5298;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            background: white;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #2a5298;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .speak-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .speak-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .speak-btn:active {
+            transform: translateY(0);
+        }
+
+        .speak-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .stop-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .stop-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        .stop-btn:active {
+            transform: translateY(0);
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 14px;
+            display: none;
+        }
+
+        .status.info {
+            background: #e3f2fd;
+            color: #1976d2;
+            display: block;
+        }
+
+        .status.error {
+            background: #ffebee;
+            color: #c62828;
+            display: block;
+        }
+
+        .status.success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>British Accent Speech</h1>
+
+        <div class="input-group">
+            <label for="text-input">Enter text to speak:</label>
+            <textarea id="text-input" placeholder="Type something here... Try: 'Good afternoon, would you like a cup of tea?'">Hello! I'm speaking with a British accent. Cheerio!</textarea>
+        </div>
+
+        <div class="input-group">
+            <label for="voice-select">Select British Voice:</label>
+            <select id="voice-select">
+                <option value="">Loading voices...</option>
+            </select>
+        </div>
+
+        <div class="controls">
+            <button class="speak-btn" id="speak-btn">Speak</button>
+            <button class="stop-btn" id="stop-btn">Stop</button>
+        </div>
+
+        <div class="status" id="status"></div>
+    </div>
+
+    <script>
+        let voices = [];
+        let synth = window.speechSynthesis;
+
+        // Load available voices
+        function loadVoices() {
+            voices = synth.getVoices();
+            const voiceSelect = document.getElementById('voice-select');
+
+            // Filter for British English voices
+            const britishVoices = voices.filter(voice =>
+                voice.lang.includes('en-GB') ||
+                voice.name.toLowerCase().includes('british') ||
+                voice.name.toLowerCase().includes('uk')
+            );
+
+            // If no British voices found, show all English voices
+            const voicesToShow = britishVoices.length > 0 ? britishVoices :
+                voices.filter(voice => voice.lang.startsWith('en'));
+
+            voiceSelect.innerHTML = '';
+
+            if (voicesToShow.length === 0) {
+                voiceSelect.innerHTML = '<option>No voices available</option>';
+                showStatus('No British voices found. Your browser may not support speech synthesis.', 'error');
+                return;
+            }
+
+            voicesToShow.forEach((voice, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${voice.name} (${voice.lang})`;
+                if (voice.lang.includes('en-GB')) {
+                    option.textContent += ' - British';
+                }
+                voiceSelect.appendChild(option);
+            });
+
+            // Select first British voice by default
+            if (britishVoices.length > 0) {
+                voiceSelect.selectedIndex = 0;
+                showStatus('British voice ready!', 'success');
+            } else {
+                showStatus('No British voices available. Using default English voice.', 'info');
+            }
+        }
+
+        // Load voices when they're ready
+        if (synth.onvoiceschanged !== undefined) {
+            synth.onvoiceschanged = loadVoices;
+        }
+        loadVoices();
+
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+
+        function speak() {
+            const text = document.getElementById('text-input').value;
+            const voiceSelect = document.getElementById('voice-select');
+
+            if (synth.speaking) {
+                showStatus('Already speaking...', 'info');
+                return;
+            }
+
+            if (text.trim() === '') {
+                showStatus('Please enter some text to speak.', 'error');
+                return;
+            }
+
+            const utterance = new SpeechSynthesisUtterance(text);
+
+            // Get selected voice
+            const selectedVoiceIndex = voiceSelect.value;
+            const britishVoices = voices.filter(voice =>
+                voice.lang.includes('en-GB') ||
+                voice.name.toLowerCase().includes('british') ||
+                voice.name.toLowerCase().includes('uk')
+            );
+            const voicesToUse = britishVoices.length > 0 ? britishVoices :
+                voices.filter(voice => voice.lang.startsWith('en'));
+
+            if (voicesToUse[selectedVoiceIndex]) {
+                utterance.voice = voicesToUse[selectedVoiceIndex];
+            }
+
+            utterance.rate = 1;
+            utterance.pitch = 1;
+            utterance.volume = 1;
+
+            utterance.onstart = function() {
+                showStatus('Speaking...', 'info');
+                document.getElementById('speak-btn').disabled = true;
+            };
+
+            utterance.onend = function() {
+                showStatus('Finished speaking.', 'success');
+                document.getElementById('speak-btn').disabled = false;
+            };
+
+            utterance.onerror = function(event) {
+                showStatus('Error occurred: ' + event.error, 'error');
+                document.getElementById('speak-btn').disabled = false;
+            };
+
+            synth.speak(utterance);
+        }
+
+        function stop() {
+            if (synth.speaking) {
+                synth.cancel();
+                showStatus('Speech stopped.', 'info');
+                document.getElementById('speak-btn').disabled = false;
+            }
+        }
+
+        document.getElementById('speak-btn').addEventListener('click', speak);
+        document.getElementById('stop-btn').addEventListener('click', stop);
+
+        // Allow Enter key to speak (Ctrl+Enter for new line)
+        document.getElementById('text-input').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                e.preventDefault();
+                speak();
+            }
+        });
+    </script>
+</body>
+</html>
